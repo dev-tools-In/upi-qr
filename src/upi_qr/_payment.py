@@ -13,6 +13,7 @@ _UPI_ID = re.compile(r"[A-Za-z0-9._-]{1,256}@[A-Za-z][A-Za-z0-9.-]{1,63}")
 _EXTRA_KEY = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 _PREFIX = "upi://pay"
 _PAISA = Decimal("0.01")
+_JOINERS = str.maketrans("", "", "\u200c\u200d")  # Invisible, but Indian scripts need them inside words.
 _MAX_NOTE = 80  # Google Pay's documented limit.
 
 # UPI parameter -> UPIPayment field, in the order used by the NPCI specification.
@@ -57,6 +58,8 @@ def _amount(name: str, value: Any) -> Decimal:
         rounded = amount.quantize(_PAISA)
     except InvalidOperation:
         raise UPIError(f"{name} must be a number, got {value!r}") from None
+    except ValueError:  # Python refuses to print integers of more than 4300 digits.
+        raise UPIError(f"{name} has too many digits") from None
     if amount <= 0:
         raise UPIError(f"{name} must be more than 0, got {value!r}")
     if amount != rounded:
@@ -98,11 +101,17 @@ class UPIPayment:
             _check_text(name, value)
             if name in _FORMATS and not _FORMATS[name][0].fullmatch(value):
                 raise UPIError(f"{name} must be {_FORMATS[name][1]}, got {value!r}")
+        if not isinstance(self.extra, Mapping):
+            raise UPIError(f"extra must be a mapping of parameter names to text, got {self.extra!r}")
+        seen: set[str] = set()
         for key, value in self.extra.items():
             if not isinstance(key, str) or not _EXTRA_KEY.fullmatch(key):
                 raise UPIError(f"extra has a malformed parameter name: {key!r}")
             if key.lower() in _FIELDS or key.lower() == "sign":
                 raise UPIError(f"extra cannot set {key!r}")
+            if key.lower() in seen:
+                raise UPIError(f"extra has {key!r} more than once")
+            seen.add(key.lower())
             _check_text(f"extra[{key!r}]", value)
         object.__setattr__(self, "extra", dict(self.extra))
 
@@ -123,7 +132,8 @@ class UPIPayment:
 
 
 def _check_text(name: str, value: object) -> None:
-    if not isinstance(value, str) or not value or not value.isprintable():
+    text = value.translate(_JOINERS) if isinstance(value, str) else ""
+    if not text or not text.isprintable():
         raise UPIError(f"{name} must be non-empty text without control characters, got {value!r}")
 
 

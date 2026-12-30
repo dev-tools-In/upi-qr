@@ -6,6 +6,7 @@ import json
 import sys
 from collections.abc import Sequence
 from dataclasses import fields
+from typing import Any
 
 from . import __version__
 from ._payment import UPIError, UPIPayment, parse_upi_link
@@ -43,8 +44,10 @@ def _create(opts: argparse.Namespace) -> None:
     )
     link = payment.link
     if opts.output:
-        payment.qr().save(opts.output, scale=8)
-    elif opts.show or sys.stdout.isatty():
+        # The text formats have no scale.
+        options: dict[str, Any] = {} if opts.output.lower().endswith((".txt", ".ans")) else {"scale": 8}
+        payment.qr().save(opts.output, **options)
+    if opts.show or (not opts.output and sys.stdout.isatty()):
         drawing = io.StringIO()
         payment.qr().terminal(drawing, compact=True)
         print(drawing.getvalue())
@@ -59,7 +62,9 @@ def _read(opts: argparse.Namespace) -> None:
         return
     for name, value in data.items():
         if value:
-            print(f"{name.replace('_', ' ')}: {value}")
+            # A signature can hold anything, including codes that would control the terminal.
+            text = repr(value) if name == "signature" and not value.isprintable() else value
+            print(f"{name.replace('_', ' ')}: {text}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

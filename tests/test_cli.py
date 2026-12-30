@@ -59,3 +59,24 @@ def test_errors_exit_1(cli):
     assert (code, out) == (1, "")
     assert "UPI ID" in err
     assert cli("read", "https://example.com")[0] == 1
+
+
+def test_create_saves_a_text_file(cli, tmp_path):
+    path = tmp_path / "pay.txt"
+    assert cli("create", "shop@upi", "-o", str(path))[0] == 0
+    assert set(path.read_text().split()[0]) <= {"0", "1"}
+
+
+def test_create_show_also_draws_when_saving(cli, tmp_path):
+    path = tmp_path / "pay.svg"
+    code, out, _ = cli("create", "shop@upi", "-o", str(path), "--show")
+    assert code == 0
+    assert "\u2588" in out
+    assert path.exists()
+
+
+def test_read_escapes_control_characters_in_a_signature(cli):
+    code, out, _ = cli("read", "upi://pay?pa=shop@upi&sign=%1B[31m")
+    assert code == 0
+    assert "\x1b" not in out
+    assert "signature: '\\x1b[31m'" in out

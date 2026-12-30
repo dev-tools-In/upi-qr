@@ -47,7 +47,7 @@ Only the UPI ID is required. Leave out `amount` to let the payer enter it, as on
 | `url` | `url` | http or https |
 | `mode` | `mode` | 2 digits |
 | `org_id` | `orgid` | 6 digits |
-| `extra` | any other | for example `{"mid": "1234"}` |
+| `extra` | any other | for example `{"mid": "1234"}`; each name once, ignoring case |
 
 `payment.qr()` returns a [segno](https://segno.readthedocs.io/) QR code, so you can set colours, print it in
 a terminal or embed it in HTML with `payment.qr().svg_inline(scale=4)`.
@@ -61,7 +61,8 @@ a terminal or embed it in HTML with `payment.qr().svg_inline(scale=4)`.
 - A repeated parameter is an error, because two apps could read different payees from the same link.
 - A signature is available as `signature`. It is **not verified**, and `payment.link` does not include it.
 
-Everything invalid raises `UPIError`, which is a `ValueError`. `is_valid_upi_id("shop@upi")` checks syntax only.
+Everything invalid raises `UPIError`, which is a `ValueError`. A link too long for any QR code makes `payment.qr()`
+raise segno's `DataOverflowError`, also a `ValueError`. `is_valid_upi_id("shop@upi")` checks syntax only.
 
 ## Command line
 

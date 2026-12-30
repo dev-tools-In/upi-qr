@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from upi_qr import UPIError, UPIPayment, is_valid_upi_id
+from upi_qr import UPIError, UPIPayment, is_valid_upi_id, parse_upi_link
 
 
 def test_minimal_link():
@@ -107,3 +107,31 @@ def test_invalid_upi_ids(upi_id):
     assert not is_valid_upi_id(upi_id)
     with pytest.raises(UPIError, match="UPI ID"):
         UPIPayment(upi_id)
+
+
+@pytest.mark.parametrize("name", ["दुकानदार्\u200dया", "ಆರ್\u200cಕೆ"])
+def test_joiners_used_by_indian_scripts_are_text(name):
+    payment = UPIPayment("shop@upi", name=name)
+    assert parse_upi_link(payment.link).name == name
+
+
+@pytest.mark.parametrize("name", ["\u200d", "a\u202eb", "a\u200bb"])
+def test_other_invisible_characters_are_still_rejected(name):
+    with pytest.raises(UPIError, match="name"):
+        UPIPayment("shop@upi", name=name)
+
+
+def test_extra_names_that_differ_only_in_case_are_rejected():
+    with pytest.raises(UPIError, match="'MID' more than once"):
+        UPIPayment("shop@upi", extra={"mid": "1", "MID": "2"})
+
+
+@pytest.mark.parametrize("extra", [None, "mid", [("mid", "1")]])
+def test_extra_must_be_a_mapping(extra):
+    with pytest.raises(UPIError, match="extra"):
+        UPIPayment("shop@upi", extra=extra)
+
+
+def test_an_integer_too_long_to_print_is_a_bad_amount():
+    with pytest.raises(UPIError, match="amount"):
+        UPIPayment("shop@upi", amount=10**5000)

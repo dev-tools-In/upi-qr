@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "upi-qr"
-version = "0.1.0"
+version = "0.2.0"
 description = "Create, read and validate UPI payment links (upi://pay) and render them as QR codes."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -25,7 +25,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/dev-tools-In/upi-qr"
+Homepage = "https://upi-qr.vijaymisal.tech"
+Repository = "https://github.com/dev-tools-In/upi-qr"
 Issues = "https://github.com/dev-tools-In/upi-qr/issues"
 Changelog = "https://github.com/dev-tools-In/upi-qr/blob/main/CHANGELOG.md"
 Funding = "https://github.com/sponsors/vjymisal0"
