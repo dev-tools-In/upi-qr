@@ -82,6 +82,20 @@ Mandate links and Bharat QR (EMV) codes are not supported.
 This is an independent project, not affiliated with NPCI. The rules follow the public *UPI Linking
 Specifications 1.6* and Google Pay's developer documentation.
 
+## Development
+
+```sh
+pip install -e . pytest mypy ruff opencv-python-headless
+pytest
+ruff check . && ruff format --check . && mypy
+```
+
+Without `opencv-python-headless` the tests that scan a QR code are skipped.
+
+To release, set the new version in `pyproject.toml` and `src/upi_qr/__init__.py`, add a section for it to
+`CHANGELOG.md` and merge to `main`. Then push a matching `vX.Y.Z` tag. The release workflow runs the tests, publishes to
+PyPI and creates the GitHub release.
+
 ## License
 
 MIT
